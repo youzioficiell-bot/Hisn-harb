@@ -1185,7 +1185,7 @@ setInterval(()=>{if(!EVS){chip.style.display='none';return}chip.style.display=''
 
 const seen=new Set(),OB=onBattle;
 onBattle=function(m){OB(m);if(seen.has(m.id)||Date.now()-m.ts>60000)return;seen.add(m.id);cine(m)};
-function cine(m){if(document.getElementById('cine'))return;
+function cine(m){return; // مشهد المعركة متنحي
 const mine=m.a.id===MYID,me=mine?m.a:m.d,op=mine?m.d:m.a,win=mine?!!m.aw:!m.aw,sum=u=>Object.values(u||{}).reduce((a,b)=>a+(+b||0),0);
 const loss=s=>sum(s.u)?Math.min(1,sum(s.l)/sum(s.u)):0,L=[loss(me),loss(op)];
 const d=document.createElement('div');d.id='cine';d.innerHTML='<div id="cn"></div><canvas width="400" height="300"></canvas><div class="stamp"></div><button class="a">تخطّي</button>';document.body.appendChild(d);
@@ -1333,4 +1333,49 @@ window.NWK=Object.keys(NW);
 })();
 </script>
 <div style="position:fixed;bottom:74px;right:6px;z-index:60;background:#d32f2f;color:#fff;font:700 12px system-ui;padding:3px 8px;border-radius:8px;pointer-events:none">نسخة 7</div>
+<style>
+/* ترتيب الواجهة: كل حاجة في بلاصتها */
+.tp{display:none!important}
+#top{padding:2px!important}
+#nav span{font-size:20px!important}#nav button{padding:4px 1px!important}
+#mm{width:76px!important;height:76px!important}
+#ctl{top:88px!important;gap:5px!important}#ctl button{width:40px!important;height:40px!important;font-size:18px!important}
+#ctl button[data-z=mv],#ctl button[data-z=det],#ctl button[data-z=snd],.moved{display:none!important}
+#side{position:absolute;top:6px;right:6px;width:52%;max-height:55%;overflow-y:auto;display:flex;flex-direction:column;gap:5px;z-index:8;direction:rtl}
+#side>*{position:static!important;max-width:none!important;margin:0;flex:none}
+#side button[data-tb2],#side button[data-rc2]{min-width:40px;min-height:36px}
+#mbtn{position:absolute;right:8px;bottom:8px;z-index:9;width:52px;height:52px;border-radius:50%;border:2px solid #c9a55a;background:#1b2433;color:#fff;font-size:24px}
+#menu{position:fixed;inset:0;z-index:130;background:#000b;display:none;align-items:flex-end;direction:rtl}
+#menu>div{width:100%;background:var(--pn);border-radius:16px 16px 0 0;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:70%;overflow:auto}
+#menu button{border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);padding:10px 2px;font-size:12px;min-height:68px}
+#menu b{display:block;font-size:24px}
+#evi>div{padding:10px;cursor:pointer}
+</style>
+<script>
+(function(){
+toast=function(){}; // بلا رسائل منبثقة
+const stage=$('stage'),el=(t,id)=>{const e=document.createElement(t);e.id=id;return e};
+const side=el('div','side');stage.appendChild(side);
+const chip=$('evchip'),wound=[...stage.children].find(e=>e.style.color&&e.style.fontSize==='12px'&&e.style.bottom==='8px');
+[$('hold'),chip,wound].forEach(e=>e&&side.appendChild(e));
+const mbtn=el('button','mbtn');mbtn.textContent='☰';stage.appendChild(mbtn);
+const menu=el('div','menu'),grid=document.createElement('div');menu.appendChild(grid);document.body.appendChild(menu);
+menu.onclick=e=>{if(e.target===menu)menu.style.display='none'};
+const names={'🚚':'انقل القاعدة','📋':'الفيالق','🔊':'الصوت','🔇':'الصوت','👥':'الأصدقاء','🛍️':'المتجر','🚀':'جودة الرسم','💎':'جودة الرسم','🌐':'اللاعبين','🛠️':'الورشة','🏆':'الفعالية','🎭':'الديكورات'};
+const found=()=>[...document.querySelectorAll('#ctl button[data-z=mv],#ctl button[data-z=det],#ctl button[data-z=snd],body>button,#stage>button:not(#mbtn)')].filter(b=>b.id!=='er'&&b.id!=='evchip');
+const hide=()=>found().forEach(b=>{if(!b.closest('#ctl'))b.classList.add('moved')});
+hide();setInterval(hide,1000);
+mbtn.onclick=()=>{hide();grid.innerHTML='';found().forEach(o=>{const i=o.textContent.trim(),b=document.createElement('button');
+b.innerHTML='<b></b><span></span>';b.firstChild.textContent=i;b.lastChild.textContent=o.title||names[i]||'';
+b.onclick=()=>{menu.style.display='none';o.click()};grid.appendChild(b)});menu.style.display='flex'};
+const ver=[...document.body.children].find(e=>e.tagName==='DIV'&&e.textContent.startsWith('نسخة'));if(ver)ver.remove();
+const U=ui;ui=function(){U();mbtn.style.display=tab==='map'||tab==='base'?'block':'none';side.style.display=tab==='map'?'flex':'none'};ui();
+// منظر أقرب عند الفتح
+setTimeout(()=>{resize();const x=cam.x+cv.clientWidth/cam.z/2,y=cam.y+cv.clientHeight/cam.z/2;cam.z=Math.max(cam.z*1.25,minZ());cam.x=x-cv.clientWidth/cam.z/2;cam.y=y-cv.clientHeight/cam.z/2;clampCam()},600);
+// الفعالية: اضغط على اسم الخصم في القائمة باش تهاجمه
+$('evi').addEventListener('click',e=>{const row=e.target.closest('#evi>div');if(!row||!evLive())return;
+const p=EVS.p[[...$('evi').querySelectorAll(':scope>div')].indexOf(row)];if(!p||p.id===MYID)return;
+const r=evc.getBoundingClientRect();evc.onclick({clientX:r.left+p.x/100*r.width,clientY:r.top+p.y/130*r.height})});
+})();
+</script>
 </body></html>
